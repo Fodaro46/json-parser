@@ -5,3 +5,4 @@
 *.exe
 *.swn
 parser
+.rt_*

@@ -66,10 +66,11 @@ Riconosce graffe, quadre, due punti, virgola, stringhe intere (con `\"` dentro) 
 Gli errori (file vuoto, stringa non terminata, numero o letterale non valido, parentesi non bilanciate) escono con codice 1 e un messaggio.
 Dai token il parser ricorsivo costruisce l'albero dei valori (oggetto, array, stringa, numero, bool, null) e lo libera a fine esecuzione. Gli errori di sintassi (virgola di troppo, manca `:`, chiave non stringa, valori dopo la fine) escono con 1.
 Con un secondo argomento si cerca un percorso nell'albero: `./parser tests/annidato.json 'a.b[2].c'` stampa il valore trovato, oppure `Percorso ... non trovato` ed esce con 1.
-Con `--compatto` al posto del percorso l'albero viene riscritto in JSON compatto.
+Con `--compatto` o `--indentato` al posto del percorso l'albero viene riscritto in JSON, compatto o con due spazi per livello. `make test` controlla che stampare e rileggere dia lo stesso albero.
 
 ## Prossimi passi
 
-- stampa indentata dell'albero e prova "stampa, rileggi, confronta"
+- limite di profondità e file grandi senza caricarli due volte
+- confronto dei tempi con un parser esistente
 
 Il dettaglio è in `SFIDE.md`.

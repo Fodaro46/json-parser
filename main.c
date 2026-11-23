@@ -761,6 +761,42 @@ void scriviCompatto(FILE *f, const Valore *v){
     }
 }
 
+// Scrive gli spazi dell'indentazione: due per ogni livello di annidamento
+void scriviRientro(FILE *f, int livello){
+    for (int k = 0; k < livello * 2; k++) {
+        fputc(' ', f);
+    }
+}
+
+// Serializza un albero in JSON indentato, un elemento o un membro per riga.
+// Array e oggetti vuoti restano su una riga sola ([] e {}).
+void scriviIndentato(FILE *f, const Valore *v, int livello){
+    if (v->tipo == VALORE_ARRAY && v->dati.array.quanti > 0) {
+        fputs("[\n", f);
+        for (int k = 0; k < v->dati.array.quanti; k++) {
+            scriviRientro(f, livello + 1);
+            scriviIndentato(f, v->dati.array.elementi[k], livello + 1);
+            fputs(k < v->dati.array.quanti - 1 ? ",\n" : "\n", f);
+        }
+        scriviRientro(f, livello);
+        fputc(']', f);
+    } else if (v->tipo == VALORE_OGGETTO && v->dati.oggetto.quanti > 0) {
+        fputs("{\n", f);
+        for (int k = 0; k < v->dati.oggetto.quanti; k++) {
+            scriviRientro(f, livello + 1);
+            scriviStringa(f, v->dati.oggetto.chiavi[k]);
+            fputs(": ", f);
+            scriviIndentato(f, v->dati.oggetto.valori[k], livello + 1);
+            fputs(k < v->dati.oggetto.quanti - 1 ? ",\n" : "\n", f);
+        }
+        scriviRientro(f, livello);
+        fputc('}', f);
+    } else {
+        // valori semplici e strutture vuote si scrivono come nel formato compatto
+        scriviCompatto(f, v);
+    }
+}
+
 // Stampa il tipo di un valore e, per i valori semplici, il contenuto
 void stampaValoreBreve(const Valore *v){
     switch (v->tipo) {
@@ -990,11 +1026,14 @@ int main(int argc, char *argv[]) {
     }
     printf("\nAlbero costruito: radice di tipo %s\n", nomeValore(radice->tipo));
 
-    // con --compatto si stampa l'albero in JSON; altrimenti il secondo argomento
+    // con --compatto o --indentato si stampa l'albero in JSON; altrimenti il secondo argomento
     // e' un percorso da cercare nell'albero (es. a.b[2].c)
     int esito = 0;
     if (argc > 2 && strcmp(argv[2], "--compatto") == 0) {
         scriviCompatto(stdout, radice);
+        printf("\n");
+    } else if (argc > 2 && strcmp(argv[2], "--indentato") == 0) {
+        scriviIndentato(stdout, radice, 0);
         printf("\n");
     } else if (argc > 2) {
         Valore *trovato = cercaPercorso(radice, argv[2]);
