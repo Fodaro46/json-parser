@@ -64,13 +64,14 @@ Senza argomenti usa una stringa di prova. Per leggere un file:
 Il lexer legge il testo, mette i token in un array (tipo, testo, riga e colonna) e poi li stampa.
 Riconosce graffe, quadre, due punti, virgola, stringhe intere (con `\"` dentro) e numeri (interi, decimali ed esponenti) e `true`/`false`/`null` come singolo token. Gli spazi bianchi vengono saltati.
 Gli errori (file vuoto, stringa non terminata, numero o letterale non valido, parentesi non bilanciate) escono con codice 1 e un messaggio.
+L'annidamento è limitato a 1024 livelli (`PROFONDITA_MAX`), così `[[[[...` molto lunghi non fanno overflow dello stack.
 Dai token il parser ricorsivo costruisce l'albero dei valori (oggetto, array, stringa, numero, bool, null) e lo libera a fine esecuzione. Gli errori di sintassi (virgola di troppo, manca `:`, chiave non stringa, valori dopo la fine) escono con 1.
 Con un secondo argomento si cerca un percorso nell'albero: `./parser tests/annidato.json 'a.b[2].c'` stampa il valore trovato, oppure `Percorso ... non trovato` ed esce con 1.
 Con `--compatto` o `--indentato` al posto del percorso l'albero viene riscritto in JSON, compatto o con due spazi per livello. `make test` controlla che stampare e rileggere dia lo stesso albero.
 
 ## Prossimi passi
 
-- limite di profondità e file grandi senza caricarli due volte
+- file grandi senza caricarli due volte e input casuali per cercare i crash
 - confronto dei tempi con un parser esistente
 
 Il dettaglio è in `SFIDE.md`.
