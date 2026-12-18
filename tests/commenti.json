@@ -1,0 +1,6 @@
+// configurazione di prova
+{
+  "a": 1, /* un numero */
+  "b": "// non e un commento",
+  "c": [true] // fine
+}

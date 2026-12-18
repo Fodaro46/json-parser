@@ -827,8 +827,21 @@ int main(int argc, char *argv[]) {
     Token *token_letti = NULL;
     int quanti = 0;
     int capienza = 0;
-    // con --silenzioso niente stampe: serve per misurare i tempi su file grandi
-    int silenzioso = (argc > 2 && strcmp(argv[2], "--silenzioso") == 0);
+    // opzioni dopo il nome del file: --silenzioso (niente stampe, per misurare i tempi su
+    // file grandi) e --commenti (accetta // e /* */); il primo argomento che non e'
+    // un'opzione e' l'azione da fare sull'albero (--compatto, --indentato o un percorso)
+    int silenzioso = 0;
+    int commenti = 0;
+    const char *azione = NULL;
+    for (int a = 2; a < argc; a++) {
+        if (strcmp(argv[a], "--silenzioso") == 0) {
+            silenzioso = 1;
+        } else if (strcmp(argv[a], "--commenti") == 0) {
+            commenti = 1;
+        } else if (azione == NULL) {
+            azione = argv[a];
+        }
+    }
 
     if (argc > 1) {
         da_file = leggiFile(argv[1]);
@@ -862,6 +875,38 @@ int main(int argc, char *argv[]) {
     for (int i = 0; test_json[i] != '\0'; i++) {
         char c = test_json[i];
         TokenType token = analizzaChar(c);
+
+        // con --commenti: // fino a fine riga e /* ... */ si saltano come gli spazi
+        if (commenti && c == '/' && (test_json[i + 1] == '/' || test_json[i + 1] == '*')) {
+            int lunghezza = 2;
+            if (test_json[i + 1] == '/') {
+                while (test_json[i + lunghezza] != '\0' && test_json[i + lunghezza] != '\n') {
+                    lunghezza++;
+                }
+            } else {
+                while (test_json[i + lunghezza] != '\0' &&
+                       !(test_json[i + lunghezza] == '*' && test_json[i + lunghezza + 1] == '/')) {
+                    lunghezza++;
+                }
+                if (test_json[i + lunghezza] == '\0') {
+                    fprintf(stderr, "[riga %d, col %d] Commento non chiuso\n", riga, colonna);
+                    free(token_letti);
+                    free(da_file);
+                    return 1;
+                }
+                lunghezza += 2;
+            }
+            for (int k = 0; k < lunghezza; k++) {
+                if (test_json[i + k] == '\n') {
+                    riga++;
+                    colonna = 1;
+                } else {
+                    colonna++;
+                }
+            }
+            i += lunghezza - 1;
+            continue;
+        }
 
         // dalla virgoletta di apertura a quella di chiusura e' un solo token;
         // la virgoletta preceduta da backslash non chiude la stringa
@@ -1037,16 +1082,16 @@ int main(int argc, char *argv[]) {
     // con --compatto o --indentato si stampa l'albero in JSON; altrimenti il secondo argomento
     // e' un percorso da cercare nell'albero (es. a.b[2].c)
     int esito = 0;
-    if (argc > 2 && strcmp(argv[2], "--compatto") == 0) {
+    if (azione != NULL && strcmp(azione, "--compatto") == 0) {
         scriviCompatto(stdout, radice);
         printf("\n");
-    } else if (argc > 2 && strcmp(argv[2], "--indentato") == 0) {
+    } else if (azione != NULL && strcmp(azione, "--indentato") == 0) {
         scriviIndentato(stdout, radice, 0);
         printf("\n");
-    } else if (argc > 2 && !silenzioso) {
-        Valore *trovato = cercaPercorso(radice, argv[2]);
+    } else if (azione != NULL) {
+        Valore *trovato = cercaPercorso(radice, azione);
         if (trovato == NULL) {
-            fprintf(stderr, "Percorso '%s' non trovato\n", argv[2]);
+            fprintf(stderr, "Percorso '%s' non trovato\n", azione);
             esito = 1;
         } else {
             printf("Trovato: ");

@@ -17,7 +17,7 @@ test: build
 	@fail=0; \
 	for f in tests/*.json; do \
 		case $$f in \
-			tests/numero_*|tests/letterale_*|tests/carattere_*|tests/parser_*|tests/profondita_troppa.json|tests/vuoto.json|tests/stringa_non_chiusa.json|tests/escape_sconosciuto.json|tests/escape_unicode_*|tests/bilanciamento_incrociato.json|tests/bilanciamento_non_chiusa.json|tests/bilanciamento_chiusa_in_piu.json) atteso=1;; \
+			tests/numero_*|tests/letterale_*|tests/carattere_*|tests/commenti.json|tests/commento_non_chiuso.json|tests/parser_*|tests/profondita_troppa.json|tests/vuoto.json|tests/stringa_non_chiusa.json|tests/escape_sconosciuto.json|tests/escape_unicode_*|tests/bilanciamento_incrociato.json|tests/bilanciamento_non_chiusa.json|tests/bilanciamento_chiusa_in_piu.json) atteso=1;; \
 			*) atteso=0;; \
 		esac; \
 		./parser $$f >/dev/null 2>&1; codice=$$?; \
@@ -56,3 +56,5 @@ bench: build
 # Input casuali per cercare crash (vedi fuzz.sh)
 fuzz:
 	@./fuzz.sh 300
+	@./parser tests/commenti.json --commenti --compatto | grep -qxF '{"a":1,"b":"// non e un commento","c":[true]}' || { echo "FALLITO: --commenti su commenti.json"; exit 1; }
+	@if ./parser tests/commento_non_chiuso.json --commenti >/dev/null 2>&1; then echo "FALLITO: commento non chiuso accettato"; exit 1; fi

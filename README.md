@@ -52,6 +52,14 @@ Senza argomenti usa una stringa di prova. Per leggere un file:
 ./parser tests/annidato.json
 ```
 
+## Opzioni
+
+Dopo il nome del file si possono mettere:
+
+- `--commenti` accetta i commenti `//` e `/* */`; senza l'opzione il parser resta rigoroso
+- `--silenzioso` non stampa i token
+- `--compatto`, `--indentato` o un percorso come `a.b[2].c` per scegliere cosa stampare
+
 ## Struttura
 
 - `main.c` sorgente
@@ -86,4 +94,4 @@ Idee per andare piu' veloci: riordinare i campi di `Token` per scendere a 24 byt
 
 ## Prossimi passi
 
-Le sfide obbligatorie sono finite. Restano gli extra di `SFIDE.md`: commenti `//` e `/* */`, parsing in streaming e un piccolo `jq`.
+Le sfide obbligatorie sono finite. Restano gli extra di `SFIDE.md`: parsing in streaming e un piccolo `jq`.
