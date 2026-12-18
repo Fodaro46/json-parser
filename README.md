@@ -1,5 +1,7 @@
 # json-parser
 
+**Stato: completato.** Tutte le sfide di `SFIDE.md` sono fatte (giornaliere, settimanali ed extra).
+
 Progetto per capire come funziona un parser JSON, scritto in C.
 
 ## Come funziona un parser JSON
@@ -84,15 +86,15 @@ Con `--compatto` o `--indentato` al posto del percorso l'albero viene riscritto 
 ## Prestazioni
 
 `make bench` genera un json di circa 7 MB e confronta questo parser (con `--silenzioso`) con `json.load` di Python.
-Misurato qui: 0,17 s e 133 MB di memoria per questo parser, 0,11 s e 50 MB per Python.
+Misurato qui: 0,15 s e 116 MB di memoria per questo parser, 0,11 s e 50 MB per Python.
 
 Dove si perde tempo (gprof su un file da 75 MB, 16 milioni di token):
 
-- circa il 43% del tempo e' in `aggiungiToken`, cioe' nella crescita dell'array dei token; la memoria e' dominata dallo stesso array, perche' ogni `Token` occupa 32 byte
+- circa il 43% del tempo e' in `aggiungiToken`, cioe' nella crescita dell'array dei token; la memoria e' dominata dallo stesso array, perche' ogni `Token` occupa 24 byte (erano 32: mettere il puntatore prima dei campi `int` ha tolto circa 17 MB su 133 nel file da 7 MB)
 - compilare con `-O2` (ora nel `Makefile`) ha tolto circa un quarto del tempo, da 2,06 s a 1,58 s sul file da 75 MB
 - il file viene letto una volta sola: i token puntano dentro il buffer e non copiano il testo
 
-Idee per andare piu' veloci: riordinare i campi di `Token` per scendere a 24 byte, oppure non tenere l'array dei token e far leggere il parser direttamente dal lexer (e' l'extra sullo streaming).
+Idea per andare ancora piu' veloci: non tenere l'array dei token e far leggere il parser direttamente dal lexer.
 
 ## Prossimi passi
 

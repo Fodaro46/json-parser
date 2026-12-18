@@ -86,8 +86,8 @@ const char *nomeToken(TokenType t){
 
 // Un token che si porta dietro tipo, testo (non copiato: punta nel buffer) e posizione
 typedef struct{
-    TokenType tipo;
     const char *testo;
+    TokenType tipo; // dopo il puntatore, cosi' la struct sta in 24 byte invece di 32
     int lunghezza;
     int riga;
     int colonna;
@@ -1031,7 +1031,7 @@ int main(int argc, char *argv[]) {
                 free(da_file);
                 return 1;
             }
-            aggiungiToken(&token_letti, &quanti, &capienza, (Token){TOKEN_STRING, test_json + i, lunghezza, riga, colonna});
+            aggiungiToken(&token_letti, &quanti, &capienza, (Token){test_json + i, TOKEN_STRING, lunghezza, riga, colonna});
             for (int k = 0; k < lunghezza; k++) {
                 if (test_json[i + k] == '\n') {
                     riga++;
@@ -1063,7 +1063,7 @@ int main(int argc, char *argv[]) {
                 free(da_file);
                 return 1;
             }
-            aggiungiToken(&token_letti, &quanti, &capienza, (Token){TOKEN_LETTERALE, test_json + i, lunghezza, riga, colonna});
+            aggiungiToken(&token_letti, &quanti, &capienza, (Token){test_json + i, TOKEN_LETTERALE, lunghezza, riga, colonna});
             colonna += lunghezza;
             i += lunghezza - 1;
             continue;
@@ -1081,7 +1081,7 @@ int main(int argc, char *argv[]) {
                 free(da_file);
                 return 1;
             }
-            aggiungiToken(&token_letti, &quanti, &capienza, (Token){TOKEN_NUMERO, test_json + i, lunghezza, riga, colonna});
+            aggiungiToken(&token_letti, &quanti, &capienza, (Token){test_json + i, TOKEN_NUMERO, lunghezza, riga, colonna});
             colonna += lunghezza;
             i += lunghezza - 1;
             continue;
@@ -1120,7 +1120,7 @@ int main(int argc, char *argv[]) {
 
         // gli spazi non producono token: si salta la stampa ma la posizione avanza
         if (token != TOKEN_SPAZIO) {
-            aggiungiToken(&token_letti, &quanti, &capienza, (Token){token, test_json + i, 1, riga, colonna});
+            aggiungiToken(&token_letti, &quanti, &capienza, (Token){test_json + i, token, 1, riga, colonna});
         }
 
         if (c == '\n') {
@@ -1140,7 +1140,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    aggiungiToken(&token_letti, &quanti, &capienza, (Token){TOKEN_FINE, "", 0, riga, colonna});
+    aggiungiToken(&token_letti, &quanti, &capienza, (Token){"", TOKEN_FINE, 0, riga, colonna});
 
     if (!silenzioso) {
         for (int k = 0; k < quanti; k++) {
