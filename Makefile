@@ -61,3 +61,6 @@ fuzz:
 	@./parser tests/annidato.json --estrai 'a.b[2].c' | grep -qxF '"d"' || { echo "FALLITO: --estrai a.b[2].c"; exit 1; }
 	@./parser tests/annidato.json --estrai 'a.b' | grep -qxF '[1,2,{"c":"d"}]' || { echo "FALLITO: --estrai a.b"; exit 1; }
 	@if ./parser tests/annidato.json --estrai 'a.zzz' >/dev/null 2>&1; then echo "FALLITO: --estrai su percorso assente"; exit 1; fi
+	@./parser tests/annidato.json --valori | grep -cxF -e 'a.b[0] = 1' -e 'a.b[1] = 2' -e 'a.b[2].c = "d"' | grep -qx 3 || { echo "FALLITO: --valori su annidato.json"; exit 1; }
+	@./parser tests/letterali.json --valori | grep -qxF '[2] = null' || { echo "FALLITO: --valori su letterali.json"; exit 1; }
+	@for f in tests/parser_*.json; do if ./parser $$f --valori >/dev/null 2>&1; then echo "FALLITO: --valori accetta $$f"; exit 1; fi; done

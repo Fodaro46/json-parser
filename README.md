@@ -59,6 +59,7 @@ Dopo il nome del file si possono mettere:
 - `--commenti` accetta i commenti `//` e `/* */`; senza l'opzione il parser resta rigoroso
 - `--silenzioso` non stampa i token
 - `--estrai PERCORSO` stampa solo quel valore in JSON compatto, come un piccolo `jq`: `./parser tests/annidato.json --estrai 'a.b[2].c'`
+- `--valori` parsing in streaming: stampa un valore per riga con il suo percorso (`a.b[2].c = "d"`) senza costruire l'albero
 - `--compatto`, `--indentato` o un percorso come `a.b[2].c` per scegliere cosa stampare
 
 ## Struttura
@@ -95,4 +96,4 @@ Idee per andare piu' veloci: riordinare i campi di `Token` per scendere a 24 byt
 
 ## Prossimi passi
 
-Le sfide obbligatorie sono finite. Restano gli extra di `SFIDE.md`: il parsing in streaming.
+Tutte le sfide di `SFIDE.md` sono fatte. Si puo' continuare con le idee sulle prestazioni (vedi sopra) o con nuove funzioni.

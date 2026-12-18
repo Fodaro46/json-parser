@@ -667,6 +667,95 @@ Valore *cercaPercorso(Valore *radice, const char *percorso){
     return corrente;
 }
 
+#define PERCORSO_MAX 4096
+
+// Chiamata una volta per ogni valore semplice letto in streaming: stampa percorso e valore.
+void stampaValoreStream(const char *percorso, Token valore){
+    printf("%s = %.*s\n", percorso[0] != '\0' ? percorso : "(radice)", valore.lunghezza, valore.testo);
+}
+
+// Parsing in streaming: percorre i token senza costruire l'albero e chiama perValore per
+// ogni stringa, numero o letterale, con il suo percorso (es. a.b[2].c). Controlla la
+// grammatica come parsaValore. Restituisce 0 dopo aver scritto l'errore su stderr.
+// Un percorso piu lungo di PERCORSO_MAX viene troncato.
+int visitaValore(const Token *token, int *pos, char *percorso, void (*perValore)(const char *, Token)){
+    Token t = token[*pos];
+    size_t base = strlen(percorso);
+
+    if (t.tipo == TOKEN_QUADRA_APERTA) {
+        (*pos)++;
+        if (token[*pos].tipo == TOKEN_QUADRA_CHIUSA) {
+            (*pos)++;
+            return 1;
+        }
+        for (int indice = 0; ; indice++) {
+            snprintf(percorso + base, PERCORSO_MAX - base, "[%d]", indice);
+            if (!visitaValore(token, pos, percorso, perValore)) {
+                return 0;
+            }
+            percorso[base] = '\0';
+            if (token[*pos].tipo == TOKEN_VIRGOLA) {
+                (*pos)++;
+            } else if (token[*pos].tipo == TOKEN_QUADRA_CHIUSA) {
+                (*pos)++;
+                return 1;
+            } else {
+                erroreToken("',' o ']'", token[*pos]);
+                return 0;
+            }
+        }
+    }
+
+    if (t.tipo == TOKEN_GRAFFA_APERTA) {
+        (*pos)++;
+        if (token[*pos].tipo == TOKEN_GRAFFA_CHIUSA) {
+            (*pos)++;
+            return 1;
+        }
+        while (1) {
+            if (token[*pos].tipo != TOKEN_STRING) {
+                erroreToken("una chiave (stringa)", token[*pos]);
+                return 0;
+            }
+            char *chiave = decodificaStringa(token[*pos].testo, token[*pos].lunghezza);
+            if (chiave == NULL) {
+                fprintf(stderr, "Memoria esaurita\n");
+                return 0;
+            }
+            snprintf(percorso + base, PERCORSO_MAX - base, "%s%s", base > 0 ? "." : "", chiave);
+            free(chiave);
+            (*pos)++;
+            if (token[*pos].tipo != TOKEN_DOUBLE_DOT) {
+                erroreToken("':'", token[*pos]);
+                return 0;
+            }
+            (*pos)++;
+            if (!visitaValore(token, pos, percorso, perValore)) {
+                return 0;
+            }
+            percorso[base] = '\0';
+            if (token[*pos].tipo == TOKEN_VIRGOLA) {
+                (*pos)++;
+            } else if (token[*pos].tipo == TOKEN_GRAFFA_CHIUSA) {
+                (*pos)++;
+                return 1;
+            } else {
+                erroreToken("',' o '}'", token[*pos]);
+                return 0;
+            }
+        }
+    }
+
+    if (t.tipo == TOKEN_STRING || t.tipo == TOKEN_NUMERO || t.tipo == TOKEN_LETTERALE) {
+        perValore(percorso, t);
+        (*pos)++;
+        return 1;
+    }
+
+    erroreToken("un valore", t);
+    return 0;
+}
+
 // Nome del tipo di un valore, per la stampa
 const char *nomeValore(TipoValore tipo){
     switch (tipo) {
@@ -834,11 +923,16 @@ int main(int argc, char *argv[]) {
     int commenti = 0;
     const char *azione = NULL;
     const char *estrai = NULL;
+    int stream = 0;
     for (int a = 2; a < argc; a++) {
         if (strcmp(argv[a], "--silenzioso") == 0) {
             silenzioso = 1;
         } else if (strcmp(argv[a], "--commenti") == 0) {
             commenti = 1;
+        } else if (strcmp(argv[a], "--valori") == 0) {
+            // streaming: un valore per riga con il suo percorso, senza costruire l'albero
+            stream = 1;
+            silenzioso = 1;
         } else if (strcmp(argv[a], "--estrai") == 0 && a + 1 < argc) {
             // come un piccolo jq: stampa solo il valore al percorso dato, in JSON compatto
             estrai = argv[++a];
@@ -1067,6 +1161,17 @@ int main(int argc, char *argv[]) {
     }
 
     int posizione = 0;
+    if (stream) {
+        char percorso[PERCORSO_MAX] = "";
+        int ok = visitaValore(token_letti, &posizione, percorso, stampaValoreStream);
+        if (ok && token_letti[posizione].tipo != TOKEN_FINE) {
+            erroreToken("la fine del testo", token_letti[posizione]);
+            ok = 0;
+        }
+        free(token_letti);
+        free(da_file);
+        return ok ? 0 : 1;
+    }
     Valore *radice = parsaValore(token_letti, &posizione);
     if (radice == NULL) {
         free(token_letti);
