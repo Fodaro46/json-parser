@@ -71,9 +71,19 @@ Con `--compatto` o `--indentato` al posto del percorso l'albero viene riscritto 
 
 `make fuzz` (script `fuzz.sh`) prova il parser con input casuali, byte a caso e json validi con qualche carattere cambiato, compilato con gli address sanitizer: ogni uscita deve essere 0 o 1, mai un crash.
 
+## Prestazioni
+
+`make bench` genera un json di circa 7 MB e confronta questo parser (con `--silenzioso`) con `json.load` di Python.
+Misurato qui: 0,17 s e 133 MB di memoria per questo parser, 0,11 s e 50 MB per Python.
+
+Dove si perde tempo (gprof su un file da 75 MB, 16 milioni di token):
+
+- circa il 43% del tempo e' in `aggiungiToken`, cioe' nella crescita dell'array dei token; la memoria e' dominata dallo stesso array, perche' ogni `Token` occupa 32 byte
+- compilare con `-O2` (ora nel `Makefile`) ha tolto circa un quarto del tempo, da 2,06 s a 1,58 s sul file da 75 MB
+- il file viene letto una volta sola: i token puntano dentro il buffer e non copiano il testo
+
+Idee per andare piu' veloci: riordinare i campi di `Token` per scendere a 24 byte, oppure non tenere l'array dei token e far leggere il parser direttamente dal lexer (e' l'extra sullo streaming).
+
 ## Prossimi passi
 
-
-- confronto dei tempi con un parser esistente
-
-Il dettaglio è in `SFIDE.md`.
+Le sfide obbligatorie sono finite. Restano gli extra di `SFIDE.md`: commenti `//` e `/* */`, parsing in streaming e un piccolo `jq`.

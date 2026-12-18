@@ -6,3 +6,4 @@
 *.swn
 parser
 .rt_*
+bench.json

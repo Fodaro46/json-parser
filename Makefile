@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall
+CFLAGS = -Wall -O2
 
 build:
 	$(CC) $(CFLAGS) -o parser main.c
@@ -43,6 +43,15 @@ test: build
 	@./parser tests/spazi.json --compatto | grep -qxF '{"a":1}' || { echo "FALLITO: --compatto su spazi.json"; exit 1; }
 	@./parser tests/escape_validi.json --compatto | grep -qxF '["a\nb\tc\\d\"e/f\bg\fh\ri","èèA"]' || { echo "FALLITO: --compatto su escape_validi.json"; exit 1; }
 	@./parser tests/annidato.json --indentato | sed '1,/^Albero costruito/d' | grep -qxF '        "c": "d"' || { echo "FALLITO: --indentato su annidato.json"; exit 1; }
+
+# Confronto dei tempi su un json di circa 7 MB (generato al volo) tra questo parser
+# e il modulo json di Python. Il file generato viene cancellato alla fine.
+bench: build
+	@LC_ALL=C awk 'BEGIN{printf "["; for(i=0;i<100000;i++){ if(i) printf ","; printf "{\"id\":%d,\"nome\":\"voce %d\",\"x\":%.3f,\"ok\":true,\"n\":null}", i, i, i*0.5 } print "]"}' > bench.json
+	@ls -l bench.json | awk '{print "File: " $$5 " byte"}'
+	@echo "--- questo parser"; /usr/bin/time -f "%es  %MKB di memoria" ./parser bench.json --silenzioso
+	@echo "--- python json.load"; /usr/bin/time -f "%es  %MKB di memoria" python3 -c "import json; json.load(open('bench.json'))"
+	@rm -f bench.json
 
 # Input casuali per cercare crash (vedi fuzz.sh)
 fuzz:
