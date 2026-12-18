@@ -32,7 +32,6 @@ test: build
 		fi; \
 	done; \
 	rm -f .rt_uno.json .rt_due.json .rt_indentato.json .rt_tre.json; \
-	if [ $$fail -eq 0 ]; then echo "Tutti i test passati"; fi; \
 	exit $$fail
 	@./parser tests/annidato.json 'a.b[2].c' | grep -q 'Trovato: STRINGA d' || { echo "FALLITO: percorso a.b[2].c"; exit 1; }
 	@./parser tests/annidato.json 'a.b[1]' | grep -q 'Trovato: NUMERO 2' || { echo "FALLITO: percorso a.b[1]"; exit 1; }
@@ -43,6 +42,15 @@ test: build
 	@./parser tests/spazi.json --compatto | grep -qxF '{"a":1}' || { echo "FALLITO: --compatto su spazi.json"; exit 1; }
 	@./parser tests/escape_validi.json --compatto | grep -qxF '["a\nb\tc\\d\"e/f\bg\fh\ri","èèA"]' || { echo "FALLITO: --compatto su escape_validi.json"; exit 1; }
 	@./parser tests/annidato.json --indentato | sed '1,/^Albero costruito/d' | grep -qxF '        "c": "d"' || { echo "FALLITO: --indentato su annidato.json"; exit 1; }
+	@./parser tests/commenti.json --commenti --compatto | grep -qxF '{"a":1,"b":"// non e un commento","c":[true]}' || { echo "FALLITO: --commenti su commenti.json"; exit 1; }
+	@if ./parser tests/commento_non_chiuso.json --commenti >/dev/null 2>&1; then echo "FALLITO: commento non chiuso accettato"; exit 1; fi
+	@./parser tests/annidato.json --estrai 'a.b[2].c' | grep -qxF '"d"' || { echo "FALLITO: --estrai a.b[2].c"; exit 1; }
+	@./parser tests/annidato.json --estrai 'a.b' | grep -qxF '[1,2,{"c":"d"}]' || { echo "FALLITO: --estrai a.b"; exit 1; }
+	@if ./parser tests/annidato.json --estrai 'a.zzz' >/dev/null 2>&1; then echo "FALLITO: --estrai su percorso assente"; exit 1; fi
+	@./parser tests/annidato.json --valori | grep -cxF -e 'a.b[0] = 1' -e 'a.b[1] = 2' -e 'a.b[2].c = "d"' | grep -qx 3 || { echo "FALLITO: --valori su annidato.json"; exit 1; }
+	@./parser tests/letterali.json --valori | grep -qxF '[2] = null' || { echo "FALLITO: --valori su letterali.json"; exit 1; }
+	@for f in tests/parser_*.json; do if ./parser $$f --valori >/dev/null 2>&1; then echo "FALLITO: --valori accetta $$f"; exit 1; fi; done
+	@echo "Tutti i test passati"
 
 # Confronto dei tempi su un json di circa 7 MB (generato al volo) tra questo parser
 # e il modulo json di Python. Il file generato viene cancellato alla fine.
@@ -56,11 +64,3 @@ bench: build
 # Input casuali per cercare crash (vedi fuzz.sh)
 fuzz:
 	@./fuzz.sh 300
-	@./parser tests/commenti.json --commenti --compatto | grep -qxF '{"a":1,"b":"// non e un commento","c":[true]}' || { echo "FALLITO: --commenti su commenti.json"; exit 1; }
-	@if ./parser tests/commento_non_chiuso.json --commenti >/dev/null 2>&1; then echo "FALLITO: commento non chiuso accettato"; exit 1; fi
-	@./parser tests/annidato.json --estrai 'a.b[2].c' | grep -qxF '"d"' || { echo "FALLITO: --estrai a.b[2].c"; exit 1; }
-	@./parser tests/annidato.json --estrai 'a.b' | grep -qxF '[1,2,{"c":"d"}]' || { echo "FALLITO: --estrai a.b"; exit 1; }
-	@if ./parser tests/annidato.json --estrai 'a.zzz' >/dev/null 2>&1; then echo "FALLITO: --estrai su percorso assente"; exit 1; fi
-	@./parser tests/annidato.json --valori | grep -cxF -e 'a.b[0] = 1' -e 'a.b[1] = 2' -e 'a.b[2].c = "d"' | grep -qx 3 || { echo "FALLITO: --valori su annidato.json"; exit 1; }
-	@./parser tests/letterali.json --valori | grep -qxF '[2] = null' || { echo "FALLITO: --valori su letterali.json"; exit 1; }
-	@for f in tests/parser_*.json; do if ./parser $$f --valori >/dev/null 2>&1; then echo "FALLITO: --valori accetta $$f"; exit 1; fi; done
