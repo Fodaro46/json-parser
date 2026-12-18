@@ -827,6 +827,8 @@ int main(int argc, char *argv[]) {
     Token *token_letti = NULL;
     int quanti = 0;
     int capienza = 0;
+    // con --silenzioso niente stampe: serve per misurare i tempi su file grandi
+    int silenzioso = (argc > 2 && strcmp(argv[2], "--silenzioso") == 0);
 
     if (argc > 1) {
         da_file = leggiFile(argv[1]);
@@ -841,7 +843,9 @@ int main(int argc, char *argv[]) {
             return 1;
         }
         test_json = da_file;
-        printf("Avvio test sul file %s:\n%s\n\n", argv[1], test_json);
+        if (!silenzioso) {
+            printf("Avvio test sul file %s:\n%s\n\n", argv[1], test_json);
+        }
     } else {
         printf("Avvio test hardcoded sulla stringa:\n%s\n\n", test_json);
     }
@@ -994,19 +998,21 @@ int main(int argc, char *argv[]) {
 
     aggiungiToken(&token_letti, &quanti, &capienza, (Token){TOKEN_FINE, "", 0, riga, colonna});
 
-    for (int k = 0; k < quanti; k++) {
-        stampaTokenTesto(token_letti[k]);
-    }
+    if (!silenzioso) {
+        for (int k = 0; k < quanti; k++) {
+            stampaTokenTesto(token_letti[k]);
+        }
 
-    int conteggio[TOKEN_TOTALE] = {0};
-    for (int k = 0; k < quanti; k++) {
-        conteggio[token_letti[k].tipo]++;
-    }
+        int conteggio[TOKEN_TOTALE] = {0};
+        for (int k = 0; k < quanti; k++) {
+            conteggio[token_letti[k].tipo]++;
+        }
 
-    printf("\nToken trovati:\n");
-    for (int t = 0; t < TOKEN_TOTALE; t++) {
-        if (conteggio[t] > 0) {
-            printf("  %-14s %d\n", nomeToken((TokenType)t), conteggio[t]);
+        printf("\nToken trovati:\n");
+        for (int t = 0; t < TOKEN_TOTALE; t++) {
+            if (conteggio[t] > 0) {
+                printf("  %-14s %d\n", nomeToken((TokenType)t), conteggio[t]);
+            }
         }
     }
 
@@ -1024,7 +1030,9 @@ int main(int argc, char *argv[]) {
         free(da_file);
         return 1;
     }
-    printf("\nAlbero costruito: radice di tipo %s\n", nomeValore(radice->tipo));
+    if (!silenzioso) {
+        printf("\nAlbero costruito: radice di tipo %s\n", nomeValore(radice->tipo));
+    }
 
     // con --compatto o --indentato si stampa l'albero in JSON; altrimenti il secondo argomento
     // e' un percorso da cercare nell'albero (es. a.b[2].c)
@@ -1035,7 +1043,7 @@ int main(int argc, char *argv[]) {
     } else if (argc > 2 && strcmp(argv[2], "--indentato") == 0) {
         scriviIndentato(stdout, radice, 0);
         printf("\n");
-    } else if (argc > 2) {
+    } else if (argc > 2 && !silenzioso) {
         Valore *trovato = cercaPercorso(radice, argv[2]);
         if (trovato == NULL) {
             fprintf(stderr, "Percorso '%s' non trovato\n", argv[2]);
