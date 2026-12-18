@@ -833,11 +833,16 @@ int main(int argc, char *argv[]) {
     int silenzioso = 0;
     int commenti = 0;
     const char *azione = NULL;
+    const char *estrai = NULL;
     for (int a = 2; a < argc; a++) {
         if (strcmp(argv[a], "--silenzioso") == 0) {
             silenzioso = 1;
         } else if (strcmp(argv[a], "--commenti") == 0) {
             commenti = 1;
+        } else if (strcmp(argv[a], "--estrai") == 0 && a + 1 < argc) {
+            // come un piccolo jq: stampa solo il valore al percorso dato, in JSON compatto
+            estrai = argv[++a];
+            silenzioso = 1;
         } else if (azione == NULL) {
             azione = argv[a];
         }
@@ -1082,7 +1087,16 @@ int main(int argc, char *argv[]) {
     // con --compatto o --indentato si stampa l'albero in JSON; altrimenti il secondo argomento
     // e' un percorso da cercare nell'albero (es. a.b[2].c)
     int esito = 0;
-    if (azione != NULL && strcmp(azione, "--compatto") == 0) {
+    if (estrai != NULL) {
+        Valore *trovato = cercaPercorso(radice, estrai);
+        if (trovato == NULL) {
+            fprintf(stderr, "Percorso '%s' non trovato\n", estrai);
+            esito = 1;
+        } else {
+            scriviCompatto(stdout, trovato);
+            printf("\n");
+        }
+    } else if (azione != NULL && strcmp(azione, "--compatto") == 0) {
         scriviCompatto(stdout, radice);
         printf("\n");
     } else if (azione != NULL && strcmp(azione, "--indentato") == 0) {

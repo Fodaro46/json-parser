@@ -58,3 +58,6 @@ fuzz:
 	@./fuzz.sh 300
 	@./parser tests/commenti.json --commenti --compatto | grep -qxF '{"a":1,"b":"// non e un commento","c":[true]}' || { echo "FALLITO: --commenti su commenti.json"; exit 1; }
 	@if ./parser tests/commento_non_chiuso.json --commenti >/dev/null 2>&1; then echo "FALLITO: commento non chiuso accettato"; exit 1; fi
+	@./parser tests/annidato.json --estrai 'a.b[2].c' | grep -qxF '"d"' || { echo "FALLITO: --estrai a.b[2].c"; exit 1; }
+	@./parser tests/annidato.json --estrai 'a.b' | grep -qxF '[1,2,{"c":"d"}]' || { echo "FALLITO: --estrai a.b"; exit 1; }
+	@if ./parser tests/annidato.json --estrai 'a.zzz' >/dev/null 2>&1; then echo "FALLITO: --estrai su percorso assente"; exit 1; fi

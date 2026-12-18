@@ -29,4 +29,4 @@ Spuntare quando fatte.
 
 - [x] Accettare i commenti `//` e `/* */` come opzione, tenendo il default rigoroso.
 - [ ] Parsing in streaming: non costruire l'albero, chiamare una funzione per ogni valore letto.
-- [ ] Scrivere un piccolo `jq` che stampa solo il campo richiesto da riga di comando.
+- [x] Scrivere un piccolo `jq` che stampa solo il campo richiesto da riga di comando.
