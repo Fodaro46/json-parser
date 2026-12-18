@@ -43,3 +43,7 @@ test: build
 	@./parser tests/spazi.json --compatto | grep -qxF '{"a":1}' || { echo "FALLITO: --compatto su spazi.json"; exit 1; }
 	@./parser tests/escape_validi.json --compatto | grep -qxF '["a\nb\tc\\d\"e/f\bg\fh\ri","èèA"]' || { echo "FALLITO: --compatto su escape_validi.json"; exit 1; }
 	@./parser tests/annidato.json --indentato | sed '1,/^Albero costruito/d' | grep -qxF '        "c": "d"' || { echo "FALLITO: --indentato su annidato.json"; exit 1; }
+
+# Input casuali per cercare crash (vedi fuzz.sh)
+fuzz:
+	@./fuzz.sh 300

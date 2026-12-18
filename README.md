@@ -69,9 +69,11 @@ Dai token il parser ricorsivo costruisce l'albero dei valori (oggetto, array, st
 Con un secondo argomento si cerca un percorso nell'albero: `./parser tests/annidato.json 'a.b[2].c'` stampa il valore trovato, oppure `Percorso ... non trovato` ed esce con 1.
 Con `--compatto` o `--indentato` al posto del percorso l'albero viene riscritto in JSON, compatto o con due spazi per livello. `make test` controlla che stampare e rileggere dia lo stesso albero.
 
+`make fuzz` (script `fuzz.sh`) prova il parser con input casuali, byte a caso e json validi con qualche carattere cambiato, compilato con gli address sanitizer: ogni uscita deve essere 0 o 1, mai un crash.
+
 ## Prossimi passi
 
-- file grandi senza caricarli due volte e input casuali per cercare i crash
+
 - confronto dei tempi con un parser esistente
 
 Il dettaglio è in `SFIDE.md`.
