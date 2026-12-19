@@ -75,13 +75,19 @@ Dopo il nome del file si possono mettere:
 
 Il lexer legge il testo, mette i token in un array (tipo, testo, riga e colonna) e poi li stampa.
 Riconosce graffe, quadre, due punti, virgola, stringhe intere (con `\"` dentro) e numeri (interi, decimali ed esponenti) e `true`/`false`/`null` come singolo token. Gli spazi bianchi vengono saltati.
-Gli errori (file vuoto, stringa non terminata, numero o letterale non valido, parentesi non bilanciate) escono con codice 1 e un messaggio.
+Gli errori (file vuoto o con un byte NUL, stringa non terminata o con caratteri di controllo non scritti con un escape, numero o letterale non valido, parentesi non bilanciate) escono con codice 1 e un messaggio.
 L'annidamento è limitato a 1024 livelli (`PROFONDITA_MAX`), così `[[[[...` molto lunghi non fanno overflow dello stack.
 Dai token il parser ricorsivo costruisce l'albero dei valori (oggetto, array, stringa, numero, bool, null) e lo libera a fine esecuzione. Gli errori di sintassi (virgola di troppo, manca `:`, chiave non stringa, valori dopo la fine) escono con 1.
 Con un secondo argomento si cerca un percorso nell'albero: `./parser tests/annidato.json 'a.b[2].c'` stampa il valore trovato, oppure `Percorso ... non trovato` ed esce con 1.
 Con `--compatto` o `--indentato` al posto del percorso l'albero viene riscritto in JSON, compatto o con due spazi per livello. `make test` controlla che stampare e rileggere dia lo stesso albero.
 
 `make fuzz` (script `fuzz.sh`) prova il parser con input casuali, byte a caso e json validi con qualche carattere cambiato, compilato con gli address sanitizer: ogni uscita deve essere 0 o 1, mai un crash.
+
+## Limiti noti
+
+- `\u0000` dentro le stringhe viene rifiutato: le stringhe dell'albero sono stringhe C e finirebbero al primo `\0`
+- nei percorsi (`a.b[2].c`) una chiave che contiene `.` o `[` non si puo' raggiungere
+- le colonne nei messaggi di errore contano i byte, quindi una lettera accentata vale 2
 
 ## Prestazioni
 

@@ -17,7 +17,7 @@ test: build
 	@fail=0; \
 	for f in tests/*.json; do \
 		case $$f in \
-			tests/numero_*|tests/letterale_*|tests/carattere_*|tests/commenti.json|tests/commento_non_chiuso.json|tests/parser_*|tests/profondita_troppa.json|tests/vuoto.json|tests/stringa_non_chiusa.json|tests/escape_sconosciuto.json|tests/escape_unicode_*|tests/bilanciamento_incrociato.json|tests/bilanciamento_non_chiusa.json|tests/bilanciamento_chiusa_in_piu.json) atteso=1;; \
+			tests/numero_*|tests/letterale_*|tests/carattere_*|tests/stringa_controllo.json|tests/commenti.json|tests/commento_non_chiuso.json|tests/parser_*|tests/profondita_troppa.json|tests/vuoto.json|tests/stringa_non_chiusa.json|tests/escape_sconosciuto.json|tests/escape_unicode_*|tests/bilanciamento_incrociato.json|tests/bilanciamento_non_chiusa.json|tests/bilanciamento_chiusa_in_piu.json) atteso=1;; \
 			*) atteso=0;; \
 		esac; \
 		./parser $$f >/dev/null 2>&1; codice=$$?; \
@@ -50,6 +50,9 @@ test: build
 	@./parser tests/annidato.json --valori | grep -cxF -e 'a.b[0] = 1' -e 'a.b[1] = 2' -e 'a.b[2].c = "d"' | grep -qx 3 || { echo "FALLITO: --valori su annidato.json"; exit 1; }
 	@./parser tests/letterali.json --valori | grep -qxF '[2] = null' || { echo "FALLITO: --valori su letterali.json"; exit 1; }
 	@for f in tests/parser_*.json; do if ./parser $$f --valori >/dev/null 2>&1; then echo "FALLITO: --valori accetta $$f"; exit 1; fi; done
+	@test "$$(./parser tests/escape_surrogate.json --silenzioso --compatto | od -An -tx1 | tr -d ' \n')" = "5b22f09f9880222c22efbfbd78222c22c3a8225d0a" || { echo "FALLITO: coppie surrogate in escape_surrogate.json"; exit 1; }
+	@if ./parser tests/annidato.json --estrai >/dev/null 2>&1; then echo "FALLITO: --estrai senza percorso accettato"; exit 1; fi
+	@if ./parser tests/annidato.json --compato >/dev/null 2>&1; then echo "FALLITO: opzione sconosciuta accettata"; exit 1; fi
 	@echo "Tutti i test passati"
 
 # Confronto dei tempi su un json di circa 7 MB (generato al volo) tra questo parser

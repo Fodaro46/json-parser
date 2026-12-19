@@ -222,10 +222,11 @@ int numeroValido(const char *testo, int lunghezza){
     return i == lunghezza;
 }
 
-// Legge tutto il file in un buffer allocato con malloc, terminato da '\0'.
+// Legge tutto il file in un buffer allocato con malloc, terminato da '\0', e scrive
+// in *lunghezza quanti byte ha letto (cosi' si vede se il file contiene un '\0').
 // Restituisce NULL se il file non si apre o la memoria non basta.
 // Il chiamante deve fare free() sul risultato.
-char *leggiFile(const char *percorso){
+char *leggiFile(const char *percorso, size_t *lunghezza){
     FILE *f = fopen(percorso, "rb");
     if (f == NULL) {
         return NULL;
@@ -251,6 +252,7 @@ char *leggiFile(const char *percorso){
         letti--;
     }
     buffer[letti] = '\0';
+    *lunghezza = letti;
     fclose(f);
     return buffer;
 }
@@ -322,9 +324,36 @@ void liberaValore(Valore *v){
     free(v);
 }
 
+// Legge le 4 cifre esadecimali di un \uXXXX (gia' validate)
+unsigned int leggiEsadecimale(const char *cifre){
+    unsigned int codice = 0;
+    for (int k = 0; k < 4; k++) {
+        char h = cifre[k];
+        codice = codice * 16 + (h <= '9' ? h - '0' : (h | 32) - 'a' + 10);
+    }
+    return codice;
+}
+
+// Cerca un \u0000 in un token stringa: le stringhe dell'albero finiscono al primo '\0',
+// quindi verrebbero troncate senza avvisare. Restituisce la posizione del backslash
+// (da 0, dalla virgoletta di apertura) oppure -1 se non c'e'.
+int posizioneU0000(const char *testo, int lunghezza){
+    for (int i = 1; i < lunghezza - 1; i++) {
+        if (testo[i] != '\\') {
+            continue;
+        }
+        if (testo[i + 1] == 'u' && leggiEsadecimale(testo + i + 2) == 0) {
+            return i;
+        }
+        i++;
+    }
+    return -1;
+}
+
 // Converte il testo di un token stringa (virgolette comprese, escape gia' validati)
 // in una stringa allocata con malloc, senza virgolette e con gli escape risolti.
-// \uXXXX diventa UTF-8; le coppie surrogate non vengono unite.
+// \uXXXX diventa UTF-8; una coppia surrogata (\uD83D\uDE00) diventa un solo carattere
+// da 4 byte, un surrogato spaiato diventa U+FFFD (il carattere di sostituzione).
 // Restituisce NULL se la memoria finisce. Il chiamante deve fare free().
 char *decodificaStringa(const char *testo, int lunghezza){
     // il risultato non e' mai piu lungo del testo: \uXXXX (6 caratteri) vale al massimo 3 byte
@@ -347,19 +376,31 @@ char *decodificaStringa(const char *testo, int lunghezza){
             case 'r': uscita[n++] = '\r'; break;
             case 't': uscita[n++] = '\t'; break;
             case 'u': {
-                unsigned int codice = 0;
-                for (int k = 1; k <= 4; k++) {
-                    char h = testo[i + k];
-                    codice = codice * 16 + (h <= '9' ? h - '0' : (h | 32) - 'a' + 10);
-                }
+                unsigned int codice = leggiEsadecimale(testo + i + 1);
                 i += 4;
+                if (codice >= 0xD800 && codice <= 0xDBFF && i + 6 < lunghezza &&
+                    testo[i + 1] == '\\' && testo[i + 2] == 'u') {
+                    unsigned int basso = leggiEsadecimale(testo + i + 3);
+                    if (basso >= 0xDC00 && basso <= 0xDFFF) {
+                        codice = 0x10000 + ((codice - 0xD800) << 10) + (basso - 0xDC00);
+                        i += 6;
+                    }
+                }
+                if (codice >= 0xD800 && codice <= 0xDFFF) {
+                    codice = 0xFFFD;
+                }
                 if (codice < 0x80) {
                     uscita[n++] = (char)codice;
                 } else if (codice < 0x800) {
                     uscita[n++] = (char)(0xC0 | (codice >> 6));
                     uscita[n++] = (char)(0x80 | (codice & 0x3F));
-                } else {
+                } else if (codice < 0x10000) {
                     uscita[n++] = (char)(0xE0 | (codice >> 12));
+                    uscita[n++] = (char)(0x80 | ((codice >> 6) & 0x3F));
+                    uscita[n++] = (char)(0x80 | (codice & 0x3F));
+                } else {
+                    uscita[n++] = (char)(0xF0 | (codice >> 18));
+                    uscita[n++] = (char)(0x80 | ((codice >> 12) & 0x3F));
                     uscita[n++] = (char)(0x80 | ((codice >> 6) & 0x3F));
                     uscita[n++] = (char)(0x80 | (codice & 0x3F));
                 }
@@ -933,19 +974,34 @@ int main(int argc, char *argv[]) {
             // streaming: un valore per riga con il suo percorso, senza costruire l'albero
             stream = 1;
             silenzioso = 1;
-        } else if (strcmp(argv[a], "--estrai") == 0 && a + 1 < argc) {
+        } else if (strcmp(argv[a], "--estrai") == 0) {
             // come un piccolo jq: stampa solo il valore al percorso dato, in JSON compatto
+            if (a + 1 >= argc) {
+                fprintf(stderr, "Manca il percorso dopo --estrai\n");
+                return 1;
+            }
             estrai = argv[++a];
             silenzioso = 1;
+        } else if (strncmp(argv[a], "--", 2) == 0 &&
+                   strcmp(argv[a], "--compatto") != 0 && strcmp(argv[a], "--indentato") != 0) {
+            fprintf(stderr, "Opzione sconosciuta: %s\n", argv[a]);
+            return 1;
         } else if (azione == NULL) {
             azione = argv[a];
         }
     }
 
     if (argc > 1) {
-        da_file = leggiFile(argv[1]);
+        size_t letti = 0;
+        da_file = leggiFile(argv[1], &letti);
         if (da_file == NULL) {
             fprintf(stderr, "Impossibile leggere il file '%s'\n", argv[1]);
+            return 1;
+        }
+        // il testo finisce al primo '\0': se il file ne contiene uno, il resto verrebbe ignorato
+        if (strlen(da_file) != letti) {
+            fprintf(stderr, "Il file '%s' contiene un carattere NUL al byte %zu\n", argv[1], strlen(da_file));
+            free(da_file);
             return 1;
         }
         if (da_file[0] == '\0') {
@@ -1012,6 +1068,14 @@ int main(int argc, char *argv[]) {
         if (token == TOKEN_STRING) {
             int lunghezza = 1;
             while (test_json[i + lunghezza] != '\0' && test_json[i + lunghezza] != '"') {
+                // in JSON tab, a capo e gli altri caratteri sotto lo spazio vanno scritti con un escape
+                if ((unsigned char)test_json[i + lunghezza] < 0x20) {
+                    fprintf(stderr, "[riga %d, col %d] Carattere di controllo (ASCII: %d) nella stringa: va scritto con un escape\n",
+                            riga, colonna + lunghezza, test_json[i + lunghezza]);
+                    free(token_letti);
+                    free(da_file);
+                    return 1;
+                }
                 if (test_json[i + lunghezza] == '\\' && test_json[i + lunghezza + 1] != '\0') {
                     lunghezza++;
                 }
@@ -1027,6 +1091,13 @@ int main(int argc, char *argv[]) {
             int sbagliato = primoEscapeNonValido(test_json + i, lunghezza);
             if (sbagliato >= 0) {
                 fprintf(stderr, "[riga %d, col %d] Escape non valido nella stringa\n", riga, colonna + sbagliato);
+                free(token_letti);
+                free(da_file);
+                return 1;
+            }
+            int nul = posizioneU0000(test_json + i, lunghezza);
+            if (nul >= 0) {
+                fprintf(stderr, "[riga %d, col %d] \\u0000 nelle stringhe non e' supportato\n", riga, colonna + nul);
                 free(token_letti);
                 free(da_file);
                 return 1;
